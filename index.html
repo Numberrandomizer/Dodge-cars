@@ -39,7 +39,6 @@
       height: 100%;
     }
 
-    /* HUD */
     #hud {
       position: absolute;
       top: 12px;
@@ -65,7 +64,6 @@
       color: #ffd166;
     }
 
-    /* Overlays (Menu, Garage, Game Over) */
     .overlay {
       position: absolute;
       inset: 0;
@@ -125,7 +123,6 @@
       background: #52566b;
     }
 
-    /* Garage Grid */
     #garage-list {
       width: 100%;
       max-height: 380px;
@@ -209,7 +206,6 @@
       cursor: default;
     }
 
-    /* Floating text notification */
     #near-miss-banner {
       position: absolute;
       top: 60px;
@@ -229,17 +225,14 @@
 <body>
 
 <div id="game-container">
-  <!-- HUD -->
   <div id="hud">
     <div class="hud-box">Run: <span id="run-score" class="highlight">0</span></div>
     <div class="hud-box">Bank: <span id="bank-points" class="highlight">0</span> pts</div>
   </div>
   <div id="near-miss-banner">NEAR MISS! +50</div>
 
-  <!-- Canvas -->
   <canvas id="gameCanvas" width="420" height="680"></canvas>
 
-  <!-- Main Menu -->
   <div id="menu-screen" class="overlay">
     <h1>HIGHWAY WEAVER</h1>
     <p class="subtitle">
@@ -249,27 +242,25 @@
     <p style="margin-bottom: 18px; font-size: 16px;">
       Available Points: <span id="menu-bank" class="highlight">0</span>
     </p>
-    <button class="btn" onclick="startGame()">DRIVE</button>
-    <button class="btn btn-secondary" onclick="openGarage()">GARAGE</button>
+    <button id="btn-drive" class="btn">DRIVE</button>
+    <button id="btn-garage" class="btn btn-secondary">GARAGE</button>
   </div>
 
-  <!-- Garage Screen -->
   <div id="garage-screen" class="overlay hidden">
     <h1>GARAGE</h1>
     <p class="subtitle">Bank: <span id="garage-bank" class="highlight">0</span> pts</p>
     <div id="garage-list"></div>
-    <button class="btn btn-secondary" onclick="closeGarage()">BACK</button>
+    <button id="btn-back" class="btn btn-secondary">BACK</button>
   </div>
 
-  <!-- Game Over Screen -->
   <div id="gameover-screen" class="overlay hidden">
     <h1 style="color: #ef476f;">CRASHED!</h1>
     <p class="subtitle">
       Run Score: <span id="final-score" class="highlight">0</span><br>
       Total Bank: <span id="gameover-bank" class="highlight">0</span> pts
     </p>
-    <button class="btn" onclick="startGame()">PLAY AGAIN</button>
-    <button class="btn btn-secondary" onclick="openGarage()">GARAGE</button>
+    <button id="btn-restart" class="btn">PLAY AGAIN</button>
+    <button id="btn-gameover-garage" class="btn btn-secondary">GARAGE</button>
   </div>
 </div>
 
@@ -277,85 +268,58 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
 
-  // --- CAR CATALOG ---
-  const CARS = [
-    {
-      id: 'starter',
-      name: 'Street Sedan',
-      cost: 0,
-      color: '#3a86ff',
-      accent: '#90e0ef',
-      handling: 5.2,
-      pointMultiplier: 1.0,
-      desc: 'Balanced handling • 1x Points'
-    },
-    {
-      id: 'sport',
-      name: 'Turbo Coupe',
-      cost: 300,
-      color: '#ffbe0b',
-      accent: '#ffffff',
-      handling: 6.5,
-      pointMultiplier: 1.25,
-      desc: 'Faster steering • 1.25x Points'
-    },
-    {
-      id: 'muscle',
-      name: 'V8 Interceptor',
-      cost: 800,
-      color: '#fb5607',
-      accent: '#121218',
-      handling: 7.2,
-      pointMultiplier: 1.5,
-      desc: 'Sharp weaves • 1.5x Points'
-    },
-    {
-      id: 'hyper',
-      name: 'Apex Hypercar',
-      cost: 2000,
-      color: '#06d6a0',
-      accent: '#ffd166',
-      handling: 8.6,
-      pointMultiplier: 2.0,
-      desc: 'Elite agility • 2.0x Points'
-    }
-  ];
+  const CARS = new Array(
+    { id: 'starter', name: 'Street Sedan', cost: 0, color: '#3a86ff', accent: '#90e0ef', handling: 5.2, pointMultiplier: 1.0, desc: 'Balanced handling • 1x Points' },
+    { id: 'sport', name: 'Turbo Coupe', cost: 300, color: '#ffbe0b', accent: '#ffffff', handling: 6.5, pointMultiplier: 1.25, desc: 'Faster steering • 1.25x Points' },
+    { id: 'muscle', name: 'V8 Interceptor', cost: 800, color: '#fb5607', accent: '#121218', handling: 7.2, pointMultiplier: 1.5, desc: 'Sharp weaves • 1.5x Points' },
+    { id: 'hyper', name: 'Apex Hypercar', cost: 2000, color: '#06d6a0', accent: '#ffd166', handling: 8.6, pointMultiplier: 2.0, desc: 'Elite agility • 2.0x Points' }
+  );
 
-  // --- PERSISTENT PLAYER DATA ---
-  let playerData = JSON.parse(localStorage.getItem('highwayWeaverSave')) || {
+  let playerData = {
     points: 0,
-    unlocked: ['starter'],
+    unlocked: new Array('starter'),
     equipped: 'starter'
   };
 
+  try {
+    const saved = JSON.parse(localStorage.getItem('highwayWeaverSave'));
+    if (saved && Array.isArray(saved.unlocked)) {
+      playerData = saved;
+    }
+  } catch (e) {}
+
   function saveData() {
-    localStorage.setItem('highwayWeaverSave', JSON.stringify(playerData));
+    try {
+      localStorage.setItem('highwayWeaverSave', JSON.stringify(playerData));
+    } catch (e) {}
     updateBankDisplays();
   }
 
   function updateBankDisplays() {
-    document.getElementById('bank-points').textContent = Math.floor(playerData.points);
-    document.getElementById('menu-bank').textContent = Math.floor(playerData.points);
-    document.getElementById('garage-bank').textContent = Math.floor(playerData.points);
-    document.getElementById('gameover-bank').textContent = Math.floor(playerData.points);
+    const pts = Math.floor(playerData.points);
+    document.getElementById('bank-points').textContent = pts;
+    document.getElementById('menu-bank').textContent = pts;
+    document.getElementById('garage-bank').textContent = pts;
+    document.getElementById('gameover-bank').textContent = pts;
   }
 
   function getEquippedCar() {
-    return CARS.find(c => c.id === playerData.equipped) || CARS[0];
+    return CARS.find(c => c.id === playerData.equipped) || CARS.at(0);
   }
 
-  // --- GAME STATE ---
   let isPlaying = false;
   let runScore = 0;
   let roadSpeed = 5;
   let roadOffset = 0;
   let spawnTimer = 0;
-  let traffic = [];
+  let traffic = new Array();
   let keys = { left: false, right: false };
 
   const ROAD_LEFT = 45;
   const ROAD_RIGHT = 375;
-  const LANE_CENTERS =;
+  const LANE_CENTERS = new Array(86, 168, 251, 334);
+  const LANE_DIVIDERS = new Array(127, 210, 292);
+  const TRAFFIC_COLORS = new Array('#ef476f', '#8338ec', '#adb5bd', '#f77f00', '#4cc9f0');
 
   const player = {
     x: 192,
@@ -364,7 +328,6 @@
     height: 64
   };
 
-  // --- CONTROLS ---
   window.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
@@ -375,7 +338,6 @@
     if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
   });
 
-  // --- SCREEN NAVIGATION ---
   function hideAllOverlays() {
     document.getElementById('menu-screen').classList.add('hidden');
     document.getElementById('garage-screen').classList.add('hidden');
@@ -393,6 +355,23 @@
     document.getElementById('menu-screen').classList.remove('hidden');
   }
 
+  function buyCar(id) {
+    const car = CARS.find(c => c.id === id);
+    if (!car || playerData.points < car.cost) return;
+    playerData.points -= car.cost;
+    playerData.unlocked.push(car.id);
+    playerData.equipped = car.id;
+    saveData();
+    renderGarage();
+  }
+
+  function equipCar(id) {
+    if (!playerData.unlocked.includes(id)) return;
+    playerData.equipped = id;
+    saveData();
+    renderGarage();
+  }
+
   function renderGarage() {
     updateBankDisplays();
     const list = document.getElementById('garage-list');
@@ -403,42 +382,42 @@
       const isEquipped = playerData.equipped === car.id;
 
       const card = document.createElement('div');
-      card.className = `car-card ${isEquipped ? 'equipped' : ''}`;
+      card.className = 'car-card' + (isEquipped ? ' equipped' : '');
 
-      let btnHtml = '';
-      if (isEquipped) {
-        btnHtml = `<button class="car-action-btn btn-equipped">EQUIPPED</button>`;
-      } else if (isUnlocked) {btnHtml = <button class="car-action-btn btn-equip" onclick="equipCar('${car.id}')">EQUIP</button>;
+      const preview = document.createElement('div');
+      preview.className = 'car-preview';
+preview.style.background = car.color;
+preview.style.borderColor = car.accent;
+const info = document.createElement('div');
+info.className = 'car-info';
+info.innerHTML = '' + car.name + '' + car.desc + '';
+const btn = document.createElement('button');
+btn.className = 'car-action-btn';
+if (isEquipped) {
+btn.classList.add('btn-equipped');
+btn.textContent = 'EQUIPPED';
+} else if (isUnlocked) {
+btn.classList.add('btn-equip');
+btn.textContent = 'EQUIP';
+btn.addEventListener('click', () => equipCar(car.id));
 } else {
-const canAfford = playerData.points >= car.cost;
-btnHtml = <button class="car-action-btn btn-buy" ${canAfford ? '' : 'disabled'} onclick="buyCar('${car.id}')">${car.cost} pts</button>;
+btn.classList.add('btn-buy');
+btn.textContent = car.cost + ' pts';
+btn.disabled = playerData.points < car.cost;
+btn.addEventListener('click', () => buyCar(car.id));
 }
-card.innerHTML = <div class="car-preview" style="background:${car.color}; border-color:${car.accent};"></div> <div class="car-info"> <div class="car-name">${car.name}</div> <div class="car-stats">${car.desc}</div> </div> ${btnHtml};
+card.appendChild(preview);
+card.appendChild(info);
+card.appendChild(btn);
 list.appendChild(card);
 });
 }
-function buyCar(id) {
-const car = CARS.find(c => c.id === id);
-if (!car || playerData.points < car.cost) return;
-playerData.points -= car.cost;
-playerData.unlocked.push(car.id);
-playerData.equipped = car.id;
-saveData();
-renderGarage();
-}
-function equipCar(id) {
-if (!playerData.unlocked.includes(id)) return;
-playerData.equipped = id;
-saveData();
-renderGarage();
-}
-// --- CORE GAME LOOP ---
 function startGame() {
 hideAllOverlays();
 isPlaying = true;
 runScore = 0;
 roadSpeed = 5.5;
-traffic = [];
+traffic = new Array();
 spawnTimer = 0;
 player.x = canvas.width / 2 - player.width / 2;
 updateBankDisplays();
@@ -454,7 +433,7 @@ document.getElementById('gameover-screen').classList.remove('hidden');
 }
 function showNearMissBanner(bonus) {
 const banner = document.getElementById('near-miss-banner');
-banner.textContent = NEAR MISS! +${bonus};
+banner.textContent = 'NEAR MISS! +' + bonus;
 banner.style.opacity = '1';
 clearTimeout(banner._timer);
 banner._timer = setTimeout(() => {
@@ -462,9 +441,7 @@ banner.style.opacity = '0';
 }, 750);
 }
 function spawnTraffic() {
-const trafficColors = ['#ef476f', '#8338ec', '#adb5bd', '#f77f00', '#4cc9f0'];
-const lane = LANE_CENTERS[Math.floor(Math.random() * LANE_CENTERS.length)];
-// Prevent overlapping spawns
+const lane = LANE_CENTERS.at(Math.floor(Math.random() * LANE_CENTERS.length));
 const tooClose = traffic.some(t => Math.abs(t.x + t.width / 2 - lane) < 20 && t.y < 140);
 if (tooClose) return;
 traffic.push({
@@ -473,31 +450,34 @@ y: -80,
 width: 36,
 height: 64,
 speed: roadSpeed * (0.45 + Math.random() * 0.25),
-color: trafficColors[Math.floor(Math.random() * trafficColors.length)],
+color: TRAFFIC_COLORS.at(Math.floor(Math.random() * TRAFFIC_COLORS.length)),
 nearMissed: false
 });
 }
-function drawCar(x, y, w, h, bodyColor, accentColor, isPlayer = false) {
+function drawRoundedBox(x, y, w, h, r) {
+ctx.beginPath();
+ctx.moveTo(x + r, y);
+ctx.lineTo(x + w - r, y);
+ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+ctx.lineTo(x + w, y + h - r);
+ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+ctx.lineTo(x + r, y + h);
+ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+ctx.lineTo(x, y + r);
+ctx.quadraticCurveTo(x, y, x + r, y);
+ctx.closePath();
+ctx.fill();
+}
+function drawCar(x, y, w, h, bodyColor, accentColor, isPlayer) {
 ctx.save();
-// Shadow
 ctx.fillStyle = 'rgba(0,0,0,0.35)';
-ctx.beginPath();
-ctx.roundRect(x + 4, y + 6, w, h, 8);
-ctx.fill();
-// Main Body
+drawRoundedBox(x + 4, y + 6, w, h, 8);
 ctx.fillStyle = bodyColor;
-ctx.beginPath();
-ctx.roundRect(x, y, w, h, 8);
-ctx.fill();
-// Racing Stripe / Roof Accent
+drawRoundedBox(x, y, w, h, 8);
 ctx.fillStyle = accentColor;
 ctx.fillRect(x + w * 0.35, y + 4, w * 0.3, h - 8);
-// Windshield
 ctx.fillStyle = '#1b1d24';
-ctx.beginPath();
-ctx.roundRect(x + 5, y + (isPlayer ? 14 : 36), w - 10, 14, 3);
-ctx.fill();
-// Headlights / Taillights
+drawRoundedBox(x + 5, y + (isPlayer ? 14 : 36), w - 10, 14, 3);
 ctx.fillStyle = isPlayer ? '#fff3b0' : '#ff4d6d';
 const lightY = isPlayer ? y + 2 : y + h - 5;
 ctx.fillRect(x + 5, lightY, 7, 3);
@@ -506,30 +486,23 @@ ctx.restore();
 }
 function update() {
 const equippedCar = getEquippedCar();
-// Gradually ramp difficulty
 roadSpeed += 0.0015;
 runScore += 0.15 * equippedCar.pointMultiplier;
 document.getElementById('run-score').textContent = Math.floor(runScore);
-// Player movement
 if (keys.left) player.x -= equippedCar.handling;
 if (keys.right) player.x += equippedCar.handling;
-// Keep player on road
 if (player.x < ROAD_LEFT + 6) player.x = ROAD_LEFT + 6;
 if (player.x + player.width > ROAD_RIGHT - 6) player.x = ROAD_RIGHT - 6 - player.width;
-// Scroll road markings
 roadOffset = (roadOffset + roadSpeed) % 60;
-// Spawn traffic
 spawnTimer++;
 const spawnInterval = Math.max(24, Math.floor(65 - roadSpeed * 3));
 if (spawnTimer >= spawnInterval) {
 spawnTraffic();
 spawnTimer = 0;
 }
-// Update traffic & check collisions / near misses
 for (let i = traffic.length - 1; i >= 0; i--) {
-const t = traffic[i];
+const t = traffic.at(i);
 t.y += roadSpeed - t.speed;
-// Hitbox check (slightly forgiving)
 const pad = 4;
 const hit =
 player.x + pad < t.x + t.width - pad &&
@@ -540,7 +513,6 @@ if (hit) {
 triggerGameOver();
 return;
 }
-// Near-miss bonus check
 const nearZone = 26;
 const closePass =
 !t.nearMissed &&
@@ -561,34 +533,27 @@ traffic.splice(i, 1);
 }
 function draw() {
 ctx.clearRect(0, 0, canvas.width, canvas.height);
-// Grass / shoulders
 ctx.fillStyle = '#1e2029';
 ctx.fillRect(0, 0, canvas.width, canvas.height);
-// Asphalt
 ctx.fillStyle = '#2f3240';
 ctx.fillRect(ROAD_LEFT, 0, ROAD_RIGHT - ROAD_LEFT, canvas.height);
-// Road side borders
 ctx.fillStyle = '#ffd166';
 ctx.fillRect(ROAD_LEFT, 0, 4, canvas.height);
 ctx.fillRect(ROAD_RIGHT - 4, 0, 4, canvas.height);
-// Dashed lane dividers
 ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
 ctx.lineWidth = 3;
-ctx.setLineDash([30, 30]);
+ctx.setLineDash(new Array(28, 32));
 ctx.lineDashOffset = -roadOffset;
-const dividers = [127.5, 210, 292.5];
-dividers.forEach(x => {
+LANE_DIVIDERS.forEach(x => {
 ctx.beginPath();
 ctx.moveTo(x, -60);
 ctx.lineTo(x, canvas.height + 60);
 ctx.stroke();
 });
-ctx.setLineDash([]);
-// Draw Traffic
+ctx.setLineDash(new Array());
 traffic.forEach(t => {
 drawCar(t.x, t.y, t.width, t.height, t.color, '#222222', false);
 });
-// Draw Player
 const equippedCar = getEquippedCar();
 drawCar(player.x, player.y, player.width, player.height, equippedCar.color, equippedCar.accent, true);
 }
@@ -598,7 +563,11 @@ update();
 draw();
 if (isPlaying) requestAnimationFrame(gameLoop);
 }
-// Initialize displays and draw static preview background
+document.getElementById('btn-drive').addEventListener('click', startGame);
+document.getElementById('btn-garage').addEventListener('click', openGarage);
+document.getElementById('btn-back').addEventListener('click', closeGarage);
+document.getElementById('btn-restart').addEventListener('click', startGame);
+document.getElementById('btn-gameover-garage').addEventListener('click', openGarage);
 updateBankDisplays();
 draw();
 
