@@ -576,7 +576,7 @@ ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
 ctx.lineWidth = 3;
 ctx.setLineDash([30, 30]);
 ctx.lineDashOffset = -roadOffset;
-const dividers =;
+const dividers = [127.5, 210, 292.5];
 dividers.forEach(x => {
 ctx.beginPath();
 ctx.moveTo(x, -60);
