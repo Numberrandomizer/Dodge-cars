@@ -1,575 +1,291 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Highway Weaver</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-
-    body {
-      background-color: #121218;
-      color: #ffffff;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      overflow: hidden;
-    }
-
-    #game-container {
-      position: relative;
-      width: 420px;
-      height: 680px;
-      background: #2b2d38;
-      border: 4px solid #3f4252;
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    #hud {
-      position: absolute;
-      top: 12px;
-      left: 16px;
-      right: 16px;
-      display: flex;
-      justify-content: space-between;
-      pointer-events: none;
-      z-index: 5;
-      font-weight: bold;
-      text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.8);
-    }
-
-    .hud-box {
-      background: rgba(18, 18, 24, 0.75);
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      font-size: 15px;
-    }
-
-    .highlight {
-      color: #ffd166;
-    }
-
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(18, 18, 24, 0.92);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      z-index: 10;
-      text-align: center;
-    }
-
-    .hidden {
-      display: none !important;
-    }
-
-    h1 {
-      font-size: 32px;
-      margin-bottom: 8px;
-      letter-spacing: 1px;
-      color: #06d6a0;
-    }
-
-    p.subtitle {
-      font-size: 14px;
-      color: #a0a5b8;
-      margin-bottom: 20px;
-      line-height: 1.4;
-    }
-
-    .btn {
-      background: #06d6a0;
-      color: #121218;
-      border: none;
-      padding: 12px 24px;
-      font-size: 16px;
-      font-weight: bold;
-      border-radius: 8px;
-      cursor: pointer;
-      margin: 6px;
-      width: 220px;
-      transition: transform 0.1s, background 0.2s;
-    }
-
-    .btn:hover {
-      background: #08f2b5;
-      transform: scale(1.03);
-    }
-
-    .btn-secondary {
-      background: #3f4252;
-      color: #ffffff;
-    }
-
-    .btn-secondary:hover {
-      background: #52566b;
-    }
-
-    #garage-list {
-      width: 100%;
-      max-height: 380px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 16px;
-      padding-right: 4px;
-    }
-
-    .car-card {
-      background: #232530;
-      border: 2px solid #3f4252;
-      border-radius: 8px;
-      padding: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      text-align: left;
-    }
-
-    .car-card.equipped {
-      border-color: #06d6a0;
-      background: #1f3332;
-    }
-
-    .car-preview {
-      width: 32px;
-      height: 52px;
-      border-radius: 6px;
-      margin-right: 12px;
-      flex-shrink: 0;
-      border: 2px solid rgba(255, 255, 255, 0.3);
-    }
-
-    .car-info {
-      flex-grow: 1;
-    }
-
-    .car-name {
-      font-weight: bold;
-      font-size: 16px;
-    }
-
-    .car-stats {
-      font-size: 12px;
-      color: #a0a5b8;
-      margin-top: 3px;
-    }
-
-    .car-action-btn {
-      padding: 8px 12px;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      font-size: 13px;
-      min-width: 85px;
-    }
-
-    .btn-buy {
-      background: #ffd166;
-      color: #121218;
-    }
-
-    .btn-buy:disabled {
-      background: #3f4252;
-      color: #777b8e;
-      cursor: not-allowed;
-    }
-
-    .btn-equip {
-      background: #118ab2;
-      color: #ffffff;
-    }
-
-    .btn-equipped {
-      background: #06d6a0;
-      color: #121218;
-      cursor: default;
-    }
-
-    #near-miss-banner {
-      position: absolute;
-      top: 60px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: #ffd166;
-      font-weight: bold;
-      font-size: 18px;
-      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.2s;
-      z-index: 6;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Highway Weaver</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { background: #121218; color: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  #wrap { position: relative; width: 400px; height: 640px; background: #2b2d38; border: 3px solid #3f4252; border-radius: 10px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #hud { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; font-weight: bold; }
+  .pill { background: rgba(0,0,0,0.7); padding: 6px 12px; border-radius: 6px; font-size: 14px; }
+  .gold { color: #ffd166; }
+  .screen { position: absolute; inset: 0; background: rgba(18,18,24,0.94); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+  .hidden { display: none; }
+  h1 { color: #06d6a0; margin-bottom: 10px; font-size: 28px; }
+  p { color: #b0b5c4; font-size: 14px; margin-bottom: 18px; line-height: 1.4; }
+  button { background: #06d6a0; color: #121218; border: none; padding: 12px 20px; font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer; margin: 5px; width: 200px; }
+  button:hover { opacity: 0.9; }
+  button.sec { background: #3f4252; color: #fff; }
+  #cars { width: 100%; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .card { background: #232530; border: 2px solid #3f4252; border-radius: 6px; padding: 10px; display: flex; align-items: center; justify-content: space-between; text-align: left; }
+  .card.active { border-color: #06d6a0; }
+  .swatch { width: 26px; height: 42px; border-radius: 4px; margin-right: 10px; border: 2px solid #fff; }
+  .meta { flex: 1; }
+  .meta b { display: block; font-size: 15px; }
+  .meta span { font-size: 12px; color: #a0a5b8; }
+  .card button { width: auto; padding: 6px 12px; font-size: 13px; margin: 0; }
+  .card button:disabled { background: #3f4252; color: #777; cursor: not-allowed; }
+  #toast { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); color: #ffd166; font-weight: bold; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+</style>
 </head>
 <body>
-
-<div id="game-container">
+<div id="wrap">
   <div id="hud">
-    <div class="hud-box">Run: <span id="run-score" class="highlight">0</span></div>
-    <div class="hud-box">Bank: <span id="bank-points" class="highlight">0</span> pts</div>
+    <div class="pill">Score: <span id="score" class="gold">0</span></div>
+    <div class="pill">Bank: <span id="bank" class="gold">0</span></div>
   </div>
-  <div id="near-miss-banner">NEAR MISS! +50</div>
+  <div id="toast">NEAR MISS!</div>
+  <canvas id="cv" width="400" height="640"></canvas>
 
-  <canvas id="gameCanvas" width="420" height="680"></canvas>
-
-  <div id="menu-screen" class="overlay">
+  <div id="menu" class="screen">
     <h1>HIGHWAY WEAVER</h1>
-    <p class="subtitle">
-      Use <strong>Left / Right Arrows</strong> or <strong>A / D</strong> to weave through traffic.<br>
-      Pass close to cars for <strong>Near Miss</strong> bonus points!
-    </p>
-    <p style="margin-bottom: 18px; font-size: 16px;">
-      Available Points: <span id="menu-bank" class="highlight">0</span>
-    </p>
-    <button id="btn-drive" class="btn">DRIVE</button>
-    <button id="btn-garage" class="btn btn-secondary">GARAGE</button>
+    <p>Steer with <b>Left / Right Arrows</b> or <b>A / D</b>.<br>Weave close to traffic for bonus points!</p>
+    <p>Banked Points: <b id="menuBank" class="gold">0</b></p>
+    <button id="playBtn">DRIVE</button>
+    <button id="garageBtn" class="sec">GARAGE</button>
   </div>
 
-  <div id="garage-screen" class="overlay hidden">
+  <div id="garage" class="screen hidden">
     <h1>GARAGE</h1>
-    <p class="subtitle">Bank: <span id="garage-bank" class="highlight">0</span> pts</p>
-    <div id="garage-list"></div>
-    <button id="btn-back" class="btn btn-secondary">BACK</button>
+    <p>Bank: <b id="garageBank" class="gold">0</b> pts</p>
+    <div id="cars"></div>
+    <button id="backBtn" class="sec">BACK</button>
   </div>
 
-  <div id="gameover-screen" class="overlay hidden">
-    <h1 style="color: #ef476f;">CRASHED!</h1>
-    <p class="subtitle">
-      Run Score: <span id="final-score" class="highlight">0</span><br>
-      Total Bank: <span id="gameover-bank" class="highlight">0</span> pts
-    </p>
-    <button id="btn-restart" class="btn">PLAY AGAIN</button>
-    <button id="btn-gameover-garage" class="btn btn-secondary">GARAGE</button>
+  <div id="over" class="screen hidden">
+    <h1 style="color:#ef476f">CRASHED!</h1>
+    <p>Run Earned: <b id="finalScore" class="gold">0</b> pts<br>Total Bank: <b id="overBank" class="gold">0</b> pts</p>
+    <button id="retryBtn">PLAY AGAIN</button>
+    <button id="overGarageBtn" class="sec">GARAGE</button>
   </div>
 </div>
 
 <script>
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
+(function() {
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
 
-  const CARS = new Array(
-    { id: 'starter', name: 'Street Sedan', cost: 0, color: '#3a86ff', accent: '#90e0ef', handling: 5.2, pointMultiplier: 1.0, desc: 'Balanced handling • 1x Points' },
-    { id: 'sport', name: 'Turbo Coupe', cost: 300, color: '#ffbe0b', accent: '#ffffff', handling: 6.5, pointMultiplier: 1.25, desc: 'Faster steering • 1.25x Points' },
-    { id: 'muscle', name: 'V8 Interceptor', cost: 800, color: '#fb5607', accent: '#121218', handling: 7.2, pointMultiplier: 1.5, desc: 'Sharp weaves • 1.5x Points' },
-    { id: 'hyper', name: 'Apex Hypercar', cost: 2000, color: '#06d6a0', accent: '#ffd166', handling: 8.6, pointMultiplier: 2.0, desc: 'Elite agility • 2.0x Points' }
-  );
+  const CARS = [
+    { id: 'c1', name: 'Street Sedan', cost: 0, color: '#3a86ff', stripe: '#90e0ef', speed: 5.2, mult: 1.0, info: '1x Points • Normal Turn' },
+    { id: 'c2', name: 'Turbo Coupe', cost: 250, color: '#ffbe0b', stripe: '#ffffff', speed: 6.4, mult: 1.25, info: '1.25x Points • Fast Turn' },
+    { id: 'c3', name: 'V8 Muscle', cost: 700, color: '#fb5607', stripe: '#121218', speed: 7.4, mult: 1.5, info: '1.5x Points • Sharp Turn' },
+    { id: 'c4', name: 'Apex Hyper', cost: 1500, color: '#06d6a0', stripe: '#ffd166', speed: 8.6, mult: 2.0, info: '2x Points • Max Agility' }
+  ];
 
-  let playerData = {
-    points: 0,
-    unlocked: new Array('starter'),
-    equipped: 'starter'
-  };
-
+  let save = { pts: 0, owned: ['c1'], eq: 'c1' };
   try {
-    const saved = JSON.parse(localStorage.getItem('highwayWeaverSave'));
-    if (saved && Array.isArray(saved.unlocked)) {
-      playerData = saved;
-    }
+    const raw = JSON.parse(localStorage.getItem('hw_save'));
+    if (raw && Array.isArray(raw.owned)) save = raw;
   } catch (e) {}
 
-  function saveData() {
-    try {
-      localStorage.setItem('highwayWeaverSave', JSON.stringify(playerData));
-    } catch (e) {}
-    updateBankDisplays();
+  function persist() {
+    try { localStorage.setItem('hw_save', JSON.stringify(save)); } catch (e) {}
+    syncText();
   }
 
-  function updateBankDisplays() {
-    const pts = Math.floor(playerData.points);
-    document.getElementById('bank-points').textContent = pts;
-    document.getElementById('menu-bank').textContent = pts;
-    document.getElementById('garage-bank').textContent = pts;
-    document.getElementById('gameover-bank').textContent = pts;
+  function syncText() {
+    const p = Math.floor(save.pts);
+    document.getElementById('bank').textContent = p;
+    document.getElementById('menuBank').textContent = p;
+    document.getElementById('garageBank').textContent = p;
+    document.getElementById('overBank').textContent = p;
   }
 
-  function getEquippedCar() {
-    return CARS.find(c => c.id === playerData.equipped) || CARS.at(0);
+  function currentCar() {
+    return CARS.find(c => c.id === save.eq) || CARS[0];
   }
 
-  let isPlaying = false;
-  let runScore = 0;
-  let roadSpeed = 5;
-  let roadOffset = 0;
-  let spawnTimer = 0;
-  let traffic = new Array();
-  let keys = { left: false, right: false };
+  let running = false, score = 0, roadSpd = 5.5, dashY = 0, timer = 0, cars = [];
+  const keys = { l: false, r: false };
+  const player = { x: 182, y: 520, w: 36, h: 62 };
+  const LANES =;
 
-  const ROAD_LEFT = 45;
-  const ROAD_RIGHT = 375;
-  const LANE_CENTERS = new Array(86, 168, 251, 334);
-  const LANE_DIVIDERS = new Array(127, 210, 292);
-  const TRAFFIC_COLORS = new Array('#ef476f', '#8338ec', '#adb5bd', '#f77f00', '#4cc9f0');
-
-  const player = {
-    x: 192,
-    y: 550,
-    width: 36,
-    height: 64
-  };
-
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+  window.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.l = true;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.r = true;
+  });
+  window.addEventListener('keyup', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.l = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.r = false;
   });
 
-  window.addEventListener('keyup', (e) => {
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
-  });
-
-  function hideAllOverlays() {
-    document.getElementById('menu-screen').classList.add('hidden');
-    document.getElementById('garage-screen').classList.add('hidden');
-    document.getElementById('gameover-screen').classList.add('hidden');
+  function show(id) {
+    ['menu', 'garage', 'over'].forEach(s => document.getElementById(s).classList.add('hidden'));
+    if (id) document.getElementById(id).classList.remove('hidden');
   }
 
-  function openGarage() {
-    hideAllOverlays();
-    renderGarage();
-    document.getElementById('garage-screen').classList.remove('hidden');
+  function buildGarage() {
+    syncText();
+    const box = document.getElementById('cars');
+    box.innerHTML = '';
+    CARS.forEach(c => {
+      const owned = save.owned.includes(c.id);
+      const eq = save.eq === c.id;
+      const row = document.createElement('div');
+      row.className = 'card' + (eq ? ' active' : '');
+
+      const sw = document.createElement('div');
+      sw.className = 'swatch';
+      sw.style.background = c.color;
+      sw.style.borderColor = c.stripe;
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.innerHTML = '<b>' + c.name + '</b><span>' + c.info + '</span>';
+
+      const btn = document.createElement('button');
+      if (eq) {
+        btn.textContent = 'EQUIPPED';
+      } else if (owned) {
+        btn.textContent = 'EQUIP';
+        btn.className = 'sec';
+        btn.onclick = () => { save.eq = c.id; persist(); buildGarage(); };
+      } else {
+        btn.textContent = c.cost + ' pts';
+        btn.style.background = '#ffd166';
+        btn.disabled = save.pts < c.cost;
+        btn.onclick = () => {
+          if (save.pts >= c.cost) {
+            save.pts -= c.cost;
+            save.owned.push(c.id);
+            save.eq = c.id;
+            persist();
+            buildGarage();
+          }
+        };
+      }
+
+      row.append(sw, meta, btn);
+      box.appendChild(row);
+    });
   }
 
-  function closeGarage() {
-    hideAllOverlays();
-    document.getElementById('menu-screen').classList.remove('hidden');
+  function start() {
+    show(null);
+    running = true;
+    score = 0;
+    roadSpd = 5.5;
+    cars = [];
+    timer = 0;
+    player.x = 182;
+    requestAnimationFrame(loop);
   }
 
-  function buyCar(id) {
-    const car = CARS.find(c => c.id === id);
-    if (!car || playerData.points < car.cost) return;
-    playerData.points -= car.cost;
-    playerData.unlocked.push(car.id);
-    playerData.equipped = car.id;
-    saveData();
-    renderGarage();
+  function crash() {
+    running = false;
+    const pts = Math.floor(score);
+    save.pts += pts;
+    persist();
+    document.getElementById('finalScore').textContent = pts;
+    show('over');
   }
 
-  function equipCar(id) {
-    if (!playerData.unlocked.includes(id)) return;
-    playerData.equipped = id;
-    saveData();
-    renderGarage();
+  function flash(txt) {
+    const t = document.getElementById('toast');
+    t.textContent = txt;
+    t.style.opacity = '1';
+    clearTimeout(t.tid);
+    t.tid = setTimeout(() => { t.style.opacity = '0'; }, 700);
   }
 
-  function renderGarage() {
-    updateBankDisplays();
-    const list = document.getElementById('garage-list');
-    list.innerHTML = '';
+  function drawCar(x, y, w, h, col, str, isP) {
+    ctx.fillStyle = col;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = str;
+    ctx.fillRect(x + w * 0.35, y + 3, w * 0.3, h - 6);
+    ctx.fillStyle = '#181a20';
+    ctx.fillRect(x + 5, y + (isP ? 14 : 34), w - 10, 14);
+    ctx.fillStyle = isP ? '#fff3b0' : '#ff4d6d';
+    const ly = isP ? y + 2 : y + h - 5;
+    ctx.fillRect(x + 4, ly, 7, 3);
+    ctx.fillRect(x + w - 11, ly, 7, 3);
+  }
 
-    CARS.forEach(car => {
-      const isUnlocked = playerData.unlocked.includes(car.id);
-      const isEquipped = playerData.equipped === car.id;
+  function update() {
+    const car = currentCar();
+    roadSpd += 0.0015;
+    score += 0.15 * car.mult;
+    document.getElementById('score').textContent = Math.floor(score);
 
-      const card = document.createElement('div');
-      card.className = 'car-card' + (isEquipped ? ' equipped' : '');
+    if (keys.l) player.x -= car.speed;
+    if (keys.r) player.x += car.speed;
+    if (player.x < 46) player.x = 46;
+    if (player.x > 318) player.x = 318;
 
-      const preview = document.createElement('div');
-      preview.className = 'car-preview';
-preview.style.background = car.color;
-preview.style.borderColor = car.accent;
-const info = document.createElement('div');
-info.className = 'car-info';
-info.innerHTML = '' + car.name + '' + car.desc + '';
-const btn = document.createElement('button');
-btn.className = 'car-action-btn';
-if (isEquipped) {
-btn.classList.add('btn-equipped');
-btn.textContent = 'EQUIPPED';
-} else if (isUnlocked) {
-btn.classList.add('btn-equip');
-btn.textContent = 'EQUIP';
-btn.addEventListener('click', () => equipCar(car.id));
-} else {
-btn.classList.add('btn-buy');
-btn.textContent = car.cost + ' pts';
-btn.disabled = playerData.points < car.cost;
-btn.addEventListener('click', () => buyCar(car.id));
+    dashY = (dashY + roadSpd) % 50;
+    timer++;
+    if (timer >= Math.max(24, Math.floor(62 - roadSpd * 3))) {
+      timer = 0;
+      const lane = LANES[Math.floor(Math.random() * 4)];
+      if (!cars.some(c => Math.abs(c.x + 18 - lane) < 20 && c.y < 140)) {
+        const cols = ['#ef476f', '#8338ec', '#adb5bd', '#f77f00', '#4cc9f0'];
+        cars.push({
+          x: lane - 18, y: -70, w: 36, h: 62,
+          spd: roadSpd * (0.45 + Math.random() * 0.25),
+          col: cols[Math.floor(Math.random() * cols.length)],
+          near: false
+        });
+      }
+    }
+
+    for (let i = cars.length - 1; i >= 0; i--) {
+      const c = cars[i];
+      c.y += roadSpd - c.spd;
+
+      if (player.x + 4 < c.x + c.w - 4 && player.x + player.w - 4 > c.x + 4 &&
+          player.y + 4 < c.y + c.h - 4 && player.y + player.h - 4 > c.y + 4) {
+        crash();
+        return;
+      }
+
+      if (!c.near && player.x - 24 < c.x + c.w && player.x + player.w + 24 > c.x &&
+          player.y < c.y + c.h && player.y + player.h > c.y) {
+        c.near = true;
+        const b = Math.round(50 * car.mult);
+        score += b;
+        flash('NEAR MISS! +' + b);
+      }
+
+      if (c.y > 700) cars.splice(i, 1);
+    }
+  }
+
+  function render() {
+    ctx.fillStyle = '#1b1d24';
+    ctx.fillRect(0, 0, 400, 640);
+    ctx.fillStyle = '#2f3240';
+    ctx.fillRect(40, 0, 320, 640);
+    ctx.fillStyle = '#ffd166';
+    ctx.fillRect(40, 0, 4, 640);
+    ctx.fillRect(356, 0, 4, 640);
+ctx.fillStyle = 'rgba(255,255,255,0.35)';
+[120, 200, 280].forEach(lx => {
+for (let y = dashY - 50; y < 640; y += 50) {
+ctx.fillRect(lx - 2, y, 4, 24);
 }
-card.appendChild(preview);
-card.appendChild(info);
-card.appendChild(btn);
-list.appendChild(card);
 });
+cars.forEach(c => drawCar(c.x, c.y, c.w, c.h, c.col, '#222', false));
+const pCar = currentCar();
+drawCar(player.x, player.y, player.w, player.h, pCar.color, pCar.stripe, true);
 }
-function startGame() {
-hideAllOverlays();
-isPlaying = true;
-runScore = 0;
-roadSpeed = 5.5;
-traffic = new Array();
-spawnTimer = 0;
-player.x = canvas.width / 2 - player.width / 2;
-updateBankDisplays();
-requestAnimationFrame(gameLoop);
-}
-function triggerGameOver() {
-isPlaying = false;
-const earned = Math.floor(runScore);
-playerData.points += earned;
-saveData();
-document.getElementById('final-score').textContent = earned;
-document.getElementById('gameover-screen').classList.remove('hidden');
-}
-function showNearMissBanner(bonus) {
-const banner = document.getElementById('near-miss-banner');
-banner.textContent = 'NEAR MISS! +' + bonus;
-banner.style.opacity = '1';
-clearTimeout(banner._timer);
-banner._timer = setTimeout(() => {
-banner.style.opacity = '0';
-}, 750);
-}
-function spawnTraffic() {
-const lane = LANE_CENTERS.at(Math.floor(Math.random() * LANE_CENTERS.length));
-const tooClose = traffic.some(t => Math.abs(t.x + t.width / 2 - lane) < 20 && t.y < 140);
-if (tooClose) return;
-traffic.push({
-x: lane - 18,
-y: -80,
-width: 36,
-height: 64,
-speed: roadSpeed * (0.45 + Math.random() * 0.25),
-color: TRAFFIC_COLORS.at(Math.floor(Math.random() * TRAFFIC_COLORS.length)),
-nearMissed: false
-});
-}
-function drawRoundedBox(x, y, w, h, r) {
-ctx.beginPath();
-ctx.moveTo(x + r, y);
-ctx.lineTo(x + w - r, y);
-ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-ctx.lineTo(x + w, y + h - r);
-ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-ctx.lineTo(x + r, y + h);
-ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-ctx.lineTo(x, y + r);
-ctx.quadraticCurveTo(x, y, x + r, y);
-ctx.closePath();
-ctx.fill();
-}
-function drawCar(x, y, w, h, bodyColor, accentColor, isPlayer) {
-ctx.save();
-ctx.fillStyle = 'rgba(0,0,0,0.35)';
-drawRoundedBox(x + 4, y + 6, w, h, 8);
-ctx.fillStyle = bodyColor;
-drawRoundedBox(x, y, w, h, 8);
-ctx.fillStyle = accentColor;
-ctx.fillRect(x + w * 0.35, y + 4, w * 0.3, h - 8);
-ctx.fillStyle = '#1b1d24';
-drawRoundedBox(x + 5, y + (isPlayer ? 14 : 36), w - 10, 14, 3);
-ctx.fillStyle = isPlayer ? '#fff3b0' : '#ff4d6d';
-const lightY = isPlayer ? y + 2 : y + h - 5;
-ctx.fillRect(x + 5, lightY, 7, 3);
-ctx.fillRect(x + w - 12, lightY, 7, 3);
-ctx.restore();
-}
-function update() {
-const equippedCar = getEquippedCar();
-roadSpeed += 0.0015;
-runScore += 0.15 * equippedCar.pointMultiplier;
-document.getElementById('run-score').textContent = Math.floor(runScore);
-if (keys.left) player.x -= equippedCar.handling;
-if (keys.right) player.x += equippedCar.handling;
-if (player.x < ROAD_LEFT + 6) player.x = ROAD_LEFT + 6;
-if (player.x + player.width > ROAD_RIGHT - 6) player.x = ROAD_RIGHT - 6 - player.width;
-roadOffset = (roadOffset + roadSpeed) % 60;
-spawnTimer++;
-const spawnInterval = Math.max(24, Math.floor(65 - roadSpeed * 3));
-if (spawnTimer >= spawnInterval) {
-spawnTraffic();
-spawnTimer = 0;
-}
-for (let i = traffic.length - 1; i >= 0; i--) {
-const t = traffic.at(i);
-t.y += roadSpeed - t.speed;
-const pad = 4;
-const hit =
-player.x + pad < t.x + t.width - pad &&
-player.x + player.width - pad > t.x + pad &&
-player.y + pad < t.y + t.height - pad &&
-player.y + player.height - pad > t.y + pad;
-if (hit) {
-triggerGameOver();
-return;
-}
-const nearZone = 26;
-const closePass =
-!t.nearMissed &&
-player.x - nearZone < t.x + t.width &&
-player.x + player.width + nearZone > t.x &&
-player.y < t.y + t.height &&
-player.y + player.height > t.y;
-if (closePass) {
-t.nearMissed = true;
-const bonus = Math.round(50 * equippedCar.pointMultiplier);
-runScore += bonus;
-showNearMissBanner(bonus);
-}
-if (t.y > canvas.height + 100) {
-traffic.splice(i, 1);
-}
-}
-}
-function draw() {
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-ctx.fillStyle = '#1e2029';
-ctx.fillRect(0, 0, canvas.width, canvas.height);
-ctx.fillStyle = '#2f3240';
-ctx.fillRect(ROAD_LEFT, 0, ROAD_RIGHT - ROAD_LEFT, canvas.height);
-ctx.fillStyle = '#ffd166';
-ctx.fillRect(ROAD_LEFT, 0, 4, canvas.height);
-ctx.fillRect(ROAD_RIGHT - 4, 0, 4, canvas.height);
-ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-ctx.lineWidth = 3;
-ctx.setLineDash(new Array(28, 32));
-ctx.lineDashOffset = -roadOffset;
-LANE_DIVIDERS.forEach(x => {
-ctx.beginPath();
-ctx.moveTo(x, -60);
-ctx.lineTo(x, canvas.height + 60);
-ctx.stroke();
-});
-ctx.setLineDash(new Array());
-traffic.forEach(t => {
-drawCar(t.x, t.y, t.width, t.height, t.color, '#222222', false);
-});
-const equippedCar = getEquippedCar();
-drawCar(player.x, player.y, player.width, player.height, equippedCar.color, equippedCar.accent, true);
-}
-function gameLoop() {
-if (!isPlaying) return;
+function loop() {
+if (!running) return;
 update();
-draw();
-if (isPlaying) requestAnimationFrame(gameLoop);
+render();
+if (running) requestAnimationFrame(loop);
 }
-document.getElementById('btn-drive').addEventListener('click', startGame);
-document.getElementById('btn-garage').addEventListener('click', openGarage);
-document.getElementById('btn-back').addEventListener('click', closeGarage);
-document.getElementById('btn-restart').addEventListener('click', startGame);
-document.getElementById('btn-gameover-garage').addEventListener('click', openGarage);
-updateBankDisplays();
-draw();
+document.getElementById('playBtn').onclick = start;
+document.getElementById('retryBtn').onclick = start;
+document.getElementById('garageBtn').onclick = () => { buildGarage(); show('garage'); };
+document.getElementById('overGarageBtn').onclick = () => { buildGarage(); show('garage'); };
+document.getElementById('backBtn').onclick = () => show('menu');
+syncText();
+render();
+})();
+
 
 
 
